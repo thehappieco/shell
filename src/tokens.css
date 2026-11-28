@@ -88,6 +88,11 @@
   --thc-ease: cubic-bezier(0.22, 0.61, 0.36, 1);
   --thc-motion-open: 320ms;
   --thc-motion-close: 240ms;
+  /* How long a passing notice stays (ThcToast, 1.8.0): good news shortest,
+     an error longest; its time stops under the pointer and while hidden. */
+  --thc-toast-short: 4s;
+  --thc-toast-normal: 6s;
+  --thc-toast-long: 10s;
   color-scheme: light dark;
 }
 

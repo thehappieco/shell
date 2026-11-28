@@ -14,6 +14,10 @@
 // focus ring shows after a key only, and its menus and dialogs move; an
 // app's own menus may use the same rule against a double toggle (soonAfter,
 // pressedAt, holdNextPress) and wait for a closing one (whenStill).
+// Since 1.8.0 it draws the company's passing notices (toasts.ts): toast()
+// and <ThcToaster> for a page that shows one and forgets it, <ThcToast> for
+// one a component draws where it acts; four tones, a set time each, one
+// stack.
 //
 // It imports vue and its own files only: never vue-router, the protocol
 // crypto, the kit or a host's code (web/test/shell/static.spec.ts). The
@@ -21,6 +25,24 @@
 // stylesheet.
 
 export { default as ThcShell } from './Shell.vue'
+export { default as ThcToast } from './ThcToast.vue'
+export { default as ThcToaster } from './ThcToaster.vue'
+export {
+  clearToasts,
+  closeToast,
+  isToastTone,
+  lifeOf,
+  toast,
+  type ToastAction,
+  type ToastHandle,
+  type ToastInput,
+  TOAST_LIVES,
+  TOAST_PLACES,
+  TOAST_TONES,
+  type ToastLife,
+  type ToastTone,
+  TONE_LIFE,
+} from './toasts.js'
 export { type ActivationDocument, activated, isPrerendering, whenActivated } from './activation.js'
 export { KEPT_SHELL_KEY, keptText, MAX_KEPT_TEXT, readKept } from './kept.js'
 export { holdNextPress, NEAR_PX, POINTER_INPUT, PRESS_FOCUS_MS, type Press, pressedAt, SOON_MS, soonAfter, trackInput } from './input.js'

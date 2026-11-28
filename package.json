@@ -1,14 +1,15 @@
 {
   "name": "@thehappieco/shell",
-  "version": "1.7.2",
+  "version": "1.8.0",
   "description": "The Happie Co's shared shell: the side menu, the header and the look that the console and every app draw (Vue 3 source).",
   "type": "module",
   "license": "Apache-2.0",
   "repository": "github:thehappieco/shell",
-  "files": ["src", "fixtures", "NOTICE"],
+  "files": ["src", "fixtures", "NOTICE", "TOASTS.md"],
   "exports": {
     ".": "./src/index.ts",
     "./tokens.css": "./src/tokens.css",
+    "./toasts.css": "./src/toasts.css",
     "./fixtures/answer.json": "./fixtures/answer.json",
     "./fixtures/return-paths.json": "./fixtures/return-paths.json"
   },

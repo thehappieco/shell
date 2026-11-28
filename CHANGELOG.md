@@ -2,6 +2,21 @@
 
 Published to `github.com/thehappieco/shell` by `scripts/shell-package.sh`, which copies this file and refuses a version it does not name.
 
+## 1.8.0 (2026-11-28)
+
+- **The company's passing notices** (the owner, 2026-11-28: the console's notice, "sobreposto na tela por um tempo determinado com cores", is the pattern for every app). New exports `toast()` and `ThcToaster`, for a page that shows a notice and forgets it, and `ThcToast`, for one a component draws where it acts; with `closeToast`, `clearToasts`, `lifeOf`, `isToastTone`, `TOAST_TONES`, `TOAST_LIVES`, `TONE_LIFE`, `TOAST_PLACES` and their types (`toasts.ts`). A notice has a title, a text and an optional detail. The rules:
+  - **Tones.** There are four, each with its color from `tokens.css` and its icon: `success` (green, 4 s), `info` (indigo, 6 s), `warning` (rust, 10 s) and `danger` (red, 10 s, an alert). There is no yellow.
+  - **Busy.** A busy notice shows a spinner and stays until its page changes it.
+  - **Time.** A notice's time is its life bar's CSS animation, never a timer. It stops under the pointer, with the focus inside, and while the page is hidden (`thc-shell-toasts-paused` on `<html>`).
+  - **The stack.** Every notice of a page is in one list, in the order they came up. `<ThcToaster>` draws it as one stack in the window's bottom-right corner, the oldest at the bottom, laid out by real heights, and full width on a phone. A `<ThcToast>` draws nothing where it stands: it joins that list while it is up, and with no toaster draws itself alone in the corner. `toast()` closes its own oldest notice that is not busy when four are up.
+  - **Screen readers.** The toaster's two live regions are present from the start: a status and an alert. Every notice is said through them each time it comes up or changes.
+  - **The time stops for a mouse only.** It stops under a mouse (`hover: hover`), since a finger leaves `:hover` on what it tapped.
+  - **Buttons.** A notice has one optional action (such as "Desfazer"), underlined on hover, and a close button named in the page's language (new words `toastClose`).
+  - **Motion.** It moves at the shell's motion, and not at all under reduced motion.
+- **New files.** The look is `toasts.css`, exported as `@thehappieco/shell/toasts.css`, with the times in `tokens.css` (`--thc-toast-short`, `-normal`, `-long`). The package also ships `TOASTS.md`, the pattern written for every app, so an app that draws no Vue (a React page) takes both stylesheets and draws the same markup.
+- **The console:** a command's passing line is the shell's notice, in the stack, colored by how the command stands: indigo while it goes, rust while it waits or is retried, green once done, red at its expiry.
+- **For an app:** draw `<ThcToaster :locale>` once and call `toast()`. Replace your own passing lines with it, keeping inline notices for lasting states and dialogs for what needs a decision. Nothing else changes, and the answer and the contract's paths are unchanged.
+
 ## 1.7.2 (2026-11-25)
 
 - **The title hyphenates only under 360 px.** 1.7.1 set `hyphens: auto` at every width, so from 360 to 390 px Chrome split words that would have fitted whole on the next line ("Outro servi- / dor (IMAP)", "email ac- / count again"; Mailie's report, 132 act titles measured). The title now hyphenates only under 360 px, where 1.7.1's room problem was; from 360 px it breaks between whole words, as in 1.7.0, and a word longer than the line still breaks inside it. Nothing else changes.

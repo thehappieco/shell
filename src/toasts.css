@@ -1,0 +1,277 @@
+/* The company's passing notices (shell 1.8.0): ThcToast's look, which an
+   app that does not draw the shell's Vue components (a React page) takes
+   whole, with tokens.css, and draws with the same markup (TOASTS.md). */
+
+/* The page's one stack (ThcToaster): fixed in the window's corner, the
+   oldest notice at the bottom and each newer one above it, laid out by
+   their real heights, so none ever sits on another, whatever its length or
+   the browser's font size. It takes no pointer itself; its notices do. On a
+   phone the notices take the window's width. */
+.thc-shell-toasts {
+  position: fixed;
+  right: 16px;
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  z-index: 60;
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: flex-end;
+  gap: 8px;
+  width: 26rem;
+  max-width: calc(100% - 32px);
+  pointer-events: none;
+}
+
+/* The toaster's two live regions: read, never seen. */
+.thc-shell-toast-said {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* One notice: out of the page's flow, so it never moves what is beside it. */
+.thc-shell-toast {
+  --thc-toast-tone: var(--thc-tone-indigo);
+  --thc-toast-tint: var(--thc-tint-indigo);
+  position: relative;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: 100%;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 8px 8px 8px 12px;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--thc-toast-tone) 38%, transparent);
+  border-radius: var(--thc-radius-md);
+  background: var(--thc-toast-tint);
+  color: var(--thc-text);
+  font-family: var(--thc-font-sans);
+  font-size: var(--thc-text-size-sm);
+  line-height: var(--thc-line-height);
+  box-shadow: var(--thc-shadow-pop);
+  pointer-events: auto;
+}
+
+/* A notice drawn with no toaster on the page stands alone in the corner. */
+.thc-shell-toast.thc-shell-toast-alone {
+  position: fixed;
+  right: 16px;
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  z-index: 60;
+  max-width: min(26rem, calc(100% - 32px));
+}
+
+.thc-shell-toast-success {
+  --thc-toast-tone: var(--thc-tone-green);
+  --thc-toast-tint: var(--thc-tint-green);
+}
+
+.thc-shell-toast-info {
+  --thc-toast-tone: var(--thc-tone-indigo);
+  --thc-toast-tint: var(--thc-tint-indigo);
+}
+
+.thc-shell-toast-warning {
+  --thc-toast-tone: var(--thc-tone-rust);
+  --thc-toast-tint: var(--thc-tint-rust);
+}
+
+.thc-shell-toast-danger {
+  --thc-toast-tone: var(--thc-danger);
+  --thc-toast-tint: var(--thc-danger-bg);
+}
+
+.thc-shell-toast-icon,
+.thc-shell-toast-spinner {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: var(--thc-toast-tone);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.thc-shell-toast-spinner {
+  stroke-width: 2.5;
+  stroke-dasharray: 42 100;
+  animation: thc-shell-toast-spin 0.9s linear infinite;
+}
+
+@keyframes thc-shell-toast-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.thc-shell-toast-body {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.thc-shell-toast-title {
+  font-weight: 650;
+}
+
+.thc-shell-toast-action,
+.thc-shell-toast-close {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  min-width: 32px;
+  height: 32px;
+  margin: 0;
+  border: 0;
+  border-radius: var(--thc-radius-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.thc-shell-toast-action {
+  padding: 0 10px;
+  color: var(--thc-toast-tone);
+  font-weight: 650;
+}
+
+.thc-shell-toast-close {
+  padding: 0;
+  color: var(--thc-muted);
+}
+
+.thc-shell-toast-close svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+/* The action keeps its tone's contrast on hover (an underline); the close
+   button's muted icon takes a wash. */
+.thc-shell-toast-action:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.thc-shell-toast-close:hover {
+  background: color-mix(in srgb, var(--thc-toast-tone) 14%, transparent);
+}
+
+.thc-shell-toast-action:focus-visible,
+.thc-shell-toast-close:focus-visible {
+  outline: var(--thc-focus-width) solid var(--thc-toast-tone);
+  outline-offset: 1px;
+}
+
+/* The notice's time: a bar along its foot that empties, in its tone. Its
+   animation's end closes the notice; it stops under a mouse, with the focus
+   inside, and while the page is hidden. A finger leaves :hover on what it
+   tapped, so the hover pause is for a device that hovers only. */
+.thc-shell-toast-life {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: var(--thc-toast-tone);
+  opacity: 0.55;
+  transform-origin: left center;
+  animation: thc-shell-toast-life var(--thc-toast-normal) linear forwards;
+}
+
+.thc-shell-toast-life[data-life='short'] {
+  animation-duration: var(--thc-toast-short);
+}
+
+.thc-shell-toast-life[data-life='long'] {
+  animation-duration: var(--thc-toast-long);
+}
+
+.thc-shell-toast:focus-within .thc-shell-toast-life,
+:root.thc-shell-toasts-paused .thc-shell-toast-life {
+  animation-play-state: paused;
+}
+
+@media (hover: hover) {
+  .thc-shell-toast:hover .thc-shell-toast-life {
+    animation-play-state: paused;
+  }
+}
+
+@keyframes thc-shell-toast-life {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+/* It rises in from the corner and fades out. */
+.thc-shell-toast-enter-active {
+  transition:
+    opacity var(--thc-motion-open) var(--thc-ease),
+    transform var(--thc-motion-open) var(--thc-ease);
+}
+
+.thc-shell-toast-leave-active {
+  transition:
+    opacity var(--thc-motion-close) var(--thc-ease),
+    transform var(--thc-motion-close) var(--thc-ease);
+}
+
+.thc-shell-toast-enter-from,
+.thc-shell-toast-leave-to {
+  opacity: 0;
+  transform: translateY(12px);
+}
+
+@media (max-width: 599.98px) {
+  .thc-shell-toasts {
+    left: 12px;
+    right: 12px;
+    width: auto;
+    max-width: none;
+    align-items: stretch;
+  }
+
+  .thc-shell-toast {
+    width: auto;
+  }
+
+  .thc-shell-toast.thc-shell-toast-alone {
+    left: 12px;
+    right: 12px;
+    max-width: none;
+  }
+}
+
+/* Nothing moves: a notice appears and goes at once, and its bar is not drawn,
+   though its time still runs. */
+@media (prefers-reduced-motion: reduce) {
+  .thc-shell-toast-enter-active,
+  .thc-shell-toast-leave-active {
+    transition: none;
+  }
+
+  .thc-shell-toast-spinner {
+    animation: none;
+  }
+
+  .thc-shell-toast-life {
+    visibility: hidden;
+  }
+}
