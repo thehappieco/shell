@@ -2,6 +2,10 @@
 
 Published to `github.com/thehappieco/shell` by `scripts/shell-package.sh`, which copies this file and refuses a version it does not name.
 
+## 1.8.1 (2026-11-28)
+
+- **The language menu moves focus without scrolling the page.** Opening it, moving through it with the keys, closing it and handing focus back to its button now call `focus({ preventScroll: true })`, so a page scrolled down no longer jumps when the header's menu takes or gives back focus. Authie carried this as a local patch on 1.6.1 (`patches/shell-language-focus.patch`); with 1.8.1 an app needs no patch. Nothing else changes.
+
 ## 1.8.0 (2026-11-28)
 
 - **The company's passing notices** (the owner, 2026-11-28: the console's notice, "sobreposto na tela por um tempo determinado com cores", is the pattern for every app). New exports `toast()` and `ThcToaster`, for a page that shows a notice and forgets it, and `ThcToast`, for one a component draws where it acts; with `closeToast`, `clearToasts`, `lifeOf`, `isToastTone`, `TOAST_TONES`, `TOAST_LIVES`, `TONE_LIFE`, `TOAST_PLACES` and their types (`toasts.ts`). A notice has a title, a text and an optional detail. The rules:

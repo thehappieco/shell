@@ -80,12 +80,12 @@ async function openMenu(): Promise<void> {
   open.value = true
   await nextTick()
   const all = items()
-  ;(all.find(i => i.dataset['value'] === props.value) ?? all[0])?.focus()
+  ;(all.find(i => i.dataset['value'] === props.value) ?? all[0])?.focus({ preventScroll: true })
 }
 
 function close(focusButton: boolean): void {
   open.value = false
-  if (focusButton) button.value?.focus()
+  if (focusButton) button.value?.focus({ preventScroll: true })
 }
 
 function choose(l: Locale, event?: MouseEvent): void {
@@ -117,7 +117,7 @@ watch(
 function onButtonClick(event: MouseEvent): void {
   if (soonAfter(event, pressed)) {
     const all = items()
-    if (open.value && !all.some(i => i === document.activeElement)) (all.find(i => i.dataset['value'] === props.value) ?? all[0])?.focus()
+    if (open.value && !all.some(i => i === document.activeElement)) (all.find(i => i.dataset['value'] === props.value) ?? all[0])?.focus({ preventScroll: true })
     return
   }
   pressed = pressedAt(event)
@@ -170,7 +170,7 @@ function onMenuKey(event: KeyboardEvent): void {
       return
   }
   event.preventDefault()
-  all[to]?.focus()
+  all[to]?.focus({ preventScroll: true })
 }
 
 /**
@@ -219,7 +219,7 @@ async function onListKey(event: KeyboardEvent): Promise<void> {
 function focusChecked(): void {
   const el = list.value
   if (el === null || !el.contains(globalThis.document?.activeElement ?? null)) return
-  el.querySelector<HTMLElement>('[aria-checked="true"]')?.focus()
+  el.querySelector<HTMLElement>('[aria-checked="true"]')?.focus({ preventScroll: true })
 }
 // A host may show the change after a wait of its own (the console decides
 // it once its session is known): focus follows the value when it arrives.
