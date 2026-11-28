@@ -40,8 +40,8 @@ The owner asked for it on 2026-11-28, so that the console's notice is the standa
 - **One list, one stack per page.** Every notice of a page is in one list, in the order they came up. A host draws one toaster, beside its root, and it draws that list as one stack (`.thc-shell-toasts`), fixed in the window's bottom-right corner, 16 px from both edges, above the safe area.
 - **Order:** the oldest notice at the bottom and each newer one above it, 8 px apart, laid out by their real heights. No two ever overlap, whatever their length or the browser's font size.
 - **Notices a component draws:** a notice a component draws where it acts draws nothing there: it joins the page's list while it is up, and leaves it when it hides or goes. With no toaster on the page it draws itself, alone in the corner (`thc-shell-toast-alone`).
-- **On a phone (under 600 px):** the stack takes the window's width, 12 px from each side.
-- **How many:** `toast()` keeps at most four of its own notices up: a fifth closes the oldest that is not busy.
+- **On a phone (under 600 px):** the stack takes the window's width, 12 px from each side, and rises above the on-screen keyboard (1.9.0).
+- **How many:** with four or more up in all (a component's counted), `toast()` first closes the oldest of its own that is not busy. When none can go (all busy, or a component's), the new notice shows anyway. A component's notice is never closed for room.
 - **Layout:** a notice is out of the page's flow, so it never moves what is beside it.
 
 ## What it says
@@ -52,7 +52,7 @@ The owner asked for it on 2026-11-28, so that the console's notice is the standa
   - in the page's language (pt-BR, en or es);
   - written as the brand manual writes names (`wappie.`, `the happie co.`);
   - shown as text only, never parsed as HTML.
-- **One action at most,** such as "Desfazer". Pressing it runs the action and closes the notice.
+- **One action at most,** such as "Desfazer". Pressing it runs the action and closes the notice. When keys run it elsewhere on the page too, name them (`keys`, said as `aria-keyshortcuts`).
 - **A close button** (×) named "Fechar o aviso", "Close the notice" or "Cerrar el aviso".
 
 ## Motion and accessibility
@@ -60,11 +60,14 @@ The owner asked for it on 2026-11-28, so that the console's notice is the standa
 - **Motion:** a notice rises 12 px and fades in over `--thc-motion-open`, and fades out over `--thc-motion-close`, with `--thc-ease`.
 - **Reduced motion:** with `prefers-reduced-motion`, nothing moves, the spinner stands still, and the bar is not drawn, though the time still runs.
 - **Focus:** a notice never takes the focus. Its buttons are 32 px, and they show a ring in the tone after a key only (`trackInput`).
+- **When a focused notice goes** (1.9.0), and a key (or an assistive technology) closed or acted on it, the focus moves to the close button of the notice that takes its place, else of the one below. After a pointer's press, or with no notice left, it goes to the page: the host's `returnFocus`, else the shell's main area, else `<main>`. A pointer never puts the focus into another notice, whose time would then stop, and the focus is never left on `<body>`.
+- **A double-click** on a close or action button never reaches the notice that drops into its place: the press that continues it is held (`holdNextPress`, 1.9.0).
 - **The action's hover** is an underline, so its label keeps its contrast.
 - **Screen readers:**
   - The toaster holds two live regions, present from the start and visually hidden: `role="status"` (polite) and `role="alert"` (assertive). A region put in the page with its words already in it is often not read.
   - Each notice's words are written into the matching region when it comes up and each time they change: an error into the alert, anything else into the status. Each announcement replaces the region's line with a new element, so the same words are said again.
   - A notice in the stack carries no role of its own. A notice alone (no toaster) is its own region: `role="alert"` for an error, `role="status"` otherwise.
+  - A modal dialog leaves the page's regions unread while it is open. A dialog therefore draws the two regions too (`<ThcToastSaid>`, 1.9.0), which say only what is announced after it opened. The shell's drawer and language dialog do this; a host's own dialogs may. Better still, raise no notice from inside a modal: say it in the dialog itself, or once it closes.
 
 ## In a Vue app (the shell package)
 
@@ -78,8 +81,14 @@ const t = toast({ title: 'Sincronizar agora', text: 'Enviando…', busy: true })
 t.update({ tone: 'success', text: 'Feito.', busy: false }) // its time starts again
 t.close()
 
-toast({ text: 'Conversa apagada.', action: { label: 'Desfazer', run: undo } })
+toast({
+  text: 'Conversa apagada.',
+  action: { label: 'Desfazer', run: undo, keys: 'Control+Z' },
+  onEnd: reason => forgetUndo(reason), // once: 'expired', 'closed', 'action' or 'replaced' (1.9.0)
+})
 ```
+
+- **`<ThcToaster>`** takes `locale` and, since 1.9.0, `returnFocus` (a function giving the element focus returns to when the last focused notice goes).
 
 - **A notice that belongs to one component's life** (the console's command buttons) is drawn in place with `<ThcToast :show :tone :title :text :detail :busy :life :locale>`. It joins the page's list while `show` is true; the toaster draws and says it, and the host's own markup is left as it is.
   - Without `life` the host decides when it goes.
@@ -111,13 +120,17 @@ toast({ text: 'Conversa apagada.', action: { label: 'Desfazer', run: undo } })
 **The rules to keep in code:**
 - Draw the two live regions from the page's start. Write each notice's words into the matching one when it comes up and when it changes: `role="alert"` for `danger`, `role="status"` otherwise. Replace the region's `<span>`; do not edit its text in place.
 - Append notices to `.thc-shell-toasts` in the order they come. The stack lays them out bottom up.
-- Keep at most four of your own notices up.
+- With four or more notices up in all, first close your own oldest that is not busy; when none can go, show the new one anyway.
+- When a notice holding the focus goes after a key, move the focus to the next notice's close button; after a pointer's press, or with no notice left, to the page's main content. Never leave it on `<body>`.
+- After a pointer's close or action, ignore the press that follows within 300 ms and 24 px (a double-click's second press).
+- While a modal dialog is open, say new notices through two regions of its own, starting empty.
+- While a notice is drawn, keep `--thc-toast-keyboard` on `<html>` at `documentElement.clientHeight - (visualViewport.height + visualViewport.offsetTop)` px (never below 0), through the CSSOM (`style.setProperty`), which `style-src 'self'` allows. Keep the last value when the last notice goes, so a notice fading out stays above the keyboard.
 - Close a notice on its life bar's own `animationend` (its target, not a child's). Restart its time by drawing a new bar (a new `key`) when the notice changes.
 - While `document.visibilityState` is `hidden`, keep `thc-shell-toasts-paused` on `<html>`. After toggling it, call `document.getAnimations()` so the pause applies at once.
 - For a busy notice, draw `<svg class="thc-shell-toast-spinner">` in place of the icon, and no bar.
 - Enter and leave with the classes `thc-shell-toast-enter-from` / `-enter-active` and `-leave-active` / `-leave-to`, or the same motion.
 - Never set a `style` attribute: everything is classes, so `style-src 'self'` holds.
-- Copy the icons' paths from `ThcToast.vue` in the package.
+- Copy the icons' paths from `ToastView.vue` in the package.
 
 ## Tests each app should have
 
@@ -128,3 +141,5 @@ toast({ text: 'Conversa apagada.', action: { label: 'Desfazer', run: undo } })
 - A notice's words reach the right live region, and the same words twice are said twice.
 - Text is never parsed as HTML.
 - The close button's name is in the page's language.
+- An undo's end is heard once, whatever ended it.
+- A focused notice that goes hands the focus on.

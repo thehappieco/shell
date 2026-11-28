@@ -2,6 +2,18 @@
 
 Published to `github.com/thehappieco/shell` by `scripts/shell-package.sh`, which copies this file and refuses a version it does not name.
 
+## 1.9.0 (2026-11-28)
+
+Mailie's questions on adopting 1.8.0. Additive: every 1.8 call still builds.
+
+- **`onEnd`.** `ToastInput` takes `onEnd(reason)`, called once when the notice goes. The reason is one of `TOAST_END_REASONS`: `expired`, `closed` (its button or `handle.close()`), `action`, or `replaced` (a fifth notice made room, or `clearToasts`). A host's `onEnd` that throws stops nothing. An undo that a key can also run is now a plain `toast()`.
+- **`keys`.** `ToastAction` takes `keys`, drawn as the action button's `aria-keyshortcuts`.
+- **The double-click.** After a pointer's close or action, the toaster holds the press that continues it (`holdNextPress`, as the menus do), so a double-click never closes or acts on the notice that drops into its place.
+- **Focus.** When a focused notice goes after a key (or an assistive technology's activation), focus moves to the close button of the notice that takes its place, else the one below. After a pointer's press, or with no notice left, it goes to `<ThcToaster>`'s new `returnFocus`, else the shell's main area, else `<main>`. A pointer never moves it into another notice, whose time would stop, and it is never left on `<body>`. An element `returnFocus` gives is focused as it is, never changed. Notices drawn by a component (`<ThcToast>`) are covered too.
+- **Live regions in modal dialogs.** New export `ThcToastSaid`, the two live regions. The toaster draws them, and a dialog draws them while open (`freshOnly`, the default, says only what comes after it opened), since a modal leaves the page's regions unread. The shell's drawer and language dialog draw them.
+- **Above the keyboard.** While a notice is drawn, `watchKeyboard` keeps `--thc-toast-keyboard` (`TOAST_KEYBOARD`, defined `0px` in `tokens.css`) on `<html>` at the height of the root's client area that the visual viewport no longer shows. A horizontal scrollbar is not counted. The stack rises by the larger of that and the safe area. This is the shell's one CSSOM write (`style.setProperty`), which `style-src 'self'` allows. It shows in `<html>`'s style attribute but is never set from markup.
+- **The cap, said right.** With four or more up in all, a `<ThcToast>`'s counted, `toast()` first closes its own oldest that is not busy. When none can go, the new notice shows anyway (TOASTS.md said "four of its own"). The replaced notice's `onEnd` runs only once the new one is listed.
+
 ## 1.8.1 (2026-11-28)
 
 - **The language menu moves focus without scrolling the page.** Opening it, moving through it with the keys, closing it and handing focus back to its button now call `focus({ preventScroll: true })`, so a page scrolled down no longer jumps when the header's menu takes or gives back focus. Authie carried this as a local patch on 1.6.1 (`patches/shell-language-focus.patch`); with 1.8.1 an app needs no patch. Nothing else changes.

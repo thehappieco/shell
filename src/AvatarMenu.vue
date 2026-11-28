@@ -65,6 +65,7 @@ import ThcFlag from './controls/ThcFlag.vue'
 import ThcThemeToggle from './controls/ThcThemeToggle.vue'
 import { LOCALE_NAMES } from './controls/locales.js'
 import { type Locale, LOCALES, type Theme } from './types.js'
+import ThcToastSaid from './ThcToastSaid.vue'
 
 const props = defineProps<{
   model: AvatarModel
@@ -632,6 +633,8 @@ onBeforeUnmount(() => {
             </button>
           </li>
         </ul>
+        <!-- A modal leaves the page's notices unread while it is open: they are said here meanwhile (1.9.0). -->
+        <ThcToastSaid v-if="languagesOpen" />
       </div>
     </dialog>
   </div>

@@ -57,7 +57,17 @@ export const TOAST_PLACES = 4
 export interface ToastAction {
   readonly label: string
   readonly run: () => void
+  /** The keys that also run it elsewhere on the page, as aria-keyshortcuts says them (for example "Control+Z"). */
+  readonly keys?: string | undefined
 }
+
+/**
+ * Why a notice toast() showed went (1.9.0): its time ran out, it was closed
+ * (its button or its handle), its action ran, or it was replaced (a fifth
+ * notice made room, or clearToasts).
+ */
+export const TOAST_END_REASONS = ['expired', 'closed', 'action', 'replaced'] as const
+export type ToastEndReason = (typeof TOAST_END_REASONS)[number]
 
 /** ToastInput is what a page says: the text, and optionally a title, a detail, a tone, a time, a spinner and an action. */
 export interface ToastInput {
@@ -73,6 +83,8 @@ export interface ToastInput {
   /** A spinner: the thing it speaks of still goes on, so it stays until changed. */
   readonly busy?: boolean | undefined
   readonly action?: ToastAction | undefined
+  /** Called once when the notice goes, with why (1.9.0): an undo a key can also run knows when its notice is gone. */
+  readonly onEnd?: ((reason: ToastEndReason) => void) | undefined
 }
 
 /** ToastHandle changes or closes one notice toast() showed. */
@@ -110,6 +122,8 @@ export interface ToastEntry {
   /** The host's attributes for the notice's element (data-test, data-status). */
   readonly attrs: Readonly<Record<string, string>>
   readonly listener: ToastListener | undefined
+  /** toast()'s onEnd, called once when the notice leaves the list. */
+  readonly onEnd: ((reason: ToastEndReason) => void) | undefined
 }
 
 /** lifeOf is how long a notice stays: until it changes while busy, else what the host named, else its tone's time. */
@@ -198,13 +212,29 @@ export function putToast(e: ToastEntry): void {
   if (before === undefined || words !== toastWords(before) || e.tone !== before.tone) announce(e.tone, words)
 }
 
-/** dropToast takes the notice id out of the list; the toaster fades it out. Nothing if it went already. */
-export function dropToast(id: number): void {
-  if (entries.value.some(e => e.id === id)) entries.value = entries.value.filter(e => e.id !== id)
+/**
+ * dropToast takes the notice id out of the list, the toaster fading it out,
+ * and tells toast()'s onEnd why, once. Nothing if it went already.
+ */
+export function dropToast(id: number, reason: ToastEndReason = 'closed'): void {
+  const gone = entries.value.find(e => e.id === id)
+  if (gone === undefined) return
+  entries.value = entries.value.filter(e => e.id !== id)
+  endOf(gone, reason)
 }
 
 /** closeToast closes the notice id. */
-export const closeToast = dropToast
+export function closeToast(id: number): void {
+  dropToast(id, 'closed')
+}
+
+function endOf(e: ToastEntry, reason: ToastEndReason): void {
+  try {
+    e.onEnd?.(reason)
+  } catch {
+    // A host's onEnd that throws never stops the list.
+  }
+}
 
 function entryOf(id: number, restart: number, input: ToastInput): ToastEntry {
   const tone = isToastTone(input.tone) ? input.tone : 'info'
@@ -222,24 +252,31 @@ function entryOf(id: number, restart: number, input: ToastInput): ToastEntry {
     closable: true,
     attrs: {},
     listener: undefined,
+    onEnd: input.onEnd,
   }
 }
 
 /**
  * toast shows a notice in the page's <ThcToaster> and returns its handle.
- * With TOAST_PLACES notices up, it first closes the oldest of its own that
- * is not busy. Without a toaster on the page nothing is drawn: a host draws
- * one once, beside its root.
+ * With TOAST_PLACES or more up in all (a <ThcToast>'s counted), toast()
+ * first closes the oldest of its own that is not busy (its onEnd hears
+ * 'replaced'); when none can go (all busy, or a component's), the new
+ * notice shows anyway. Without a toaster on the page nothing is drawn: a
+ * host draws one once, beside its root.
  */
 export function toast(input: ToastInput): ToastHandle {
   const id = newToastId()
   let current: ToastInput = input
   let restart = 0
+  // The one it makes room by leaves first; its onEnd runs only once the new
+  // notice is listed, so an onEnd that raises a notice of its own counts it.
+  let replaced: ToastEntry | undefined
   if (entries.value.length >= TOAST_PLACES) {
-    const oldest = entries.value.find(e => e.listener === undefined && !e.busy)
-    if (oldest !== undefined) dropToast(oldest.id)
+    replaced = entries.value.find(e => e.listener === undefined && !e.busy)
+    if (replaced !== undefined) entries.value = entries.value.filter(e => e.id !== replaced?.id)
   }
   putToast(entryOf(id, restart, current))
+  if (replaced !== undefined) endOf(replaced, 'replaced')
   return {
     id,
     update(next) {
@@ -248,13 +285,15 @@ export function toast(input: ToastInput): ToastHandle {
       restart++
       putToast(entryOf(id, restart, current))
     },
-    close: () => dropToast(id),
+    close: () => dropToast(id, 'closed'),
   }
 }
 
-/** clearToasts takes every notice toast() showed off the page: a sign-out, or a test. */
+/** clearToasts takes every notice toast() showed off the page (a sign-out, or a test); each onEnd hears 'replaced'. */
 export function clearToasts(): void {
+  const gone = entries.value.filter(e => e.listener === undefined)
   entries.value = entries.value.filter(e => e.listener !== undefined)
+  for (const e of gone) endOf(e, 'replaced')
 }
 
 // --- The time stops while the page is hidden. ---
@@ -301,6 +340,66 @@ export function watchPageHidden(doc: ToastDocument | undefined = globalThis.docu
     if (watching === 0 && unwatch !== null) {
       unwatch()
       unwatch = null
+    }
+  }
+}
+
+// --- Above the on-screen keyboard (1.9.0). ---
+
+/**
+ * TOAST_KEYBOARD is the custom property on <html> that lifts the stack above
+ * a phone's on-screen keyboard: how much of the area a fixed element's
+ * bottom resolves against (the root's client height, without a horizontal
+ * scrollbar) the visual viewport no longer shows. It is written through the
+ * CSSOM (style.setProperty), which a page's style-src 'self' allows; it then
+ * shows in <html>'s style attribute, but is never set from markup or
+ * setAttribute.
+ */
+export const TOAST_KEYBOARD = '--thc-toast-keyboard'
+
+/** The part of a window watchKeyboard needs; tests pass their own. */
+export interface ToastWindow {
+  readonly visualViewport?: Pick<VisualViewport, 'height' | 'offsetTop' | 'addEventListener' | 'removeEventListener'> | null | undefined
+  readonly document: { readonly documentElement: Pick<HTMLElement, 'style' | 'clientHeight'> }
+}
+
+let keyboardWatching = 0
+let keyboardUnwatch: (() => void) | null = null
+
+/**
+ * watchKeyboard keeps TOAST_KEYBOARD at the height a phone's keyboard (or
+ * anything else that shrinks the visual viewport from below) covers, while
+ * a notice is drawn, and returns what undoes it. One listener pair, however
+ * many notices.
+ */
+export function watchKeyboard(win: ToastWindow | undefined = globalThis.window): () => void {
+  const vv = win?.visualViewport
+  if (win === undefined || vv === undefined || vv === null) return () => undefined
+  keyboardWatching++
+  if (keyboardWatching === 1) {
+    const root = win.document.documentElement
+    const sync = () => {
+      const covered = Math.max(0, Math.round(root.clientHeight - (vv.height + vv.offsetTop)))
+      root.style.setProperty(TOAST_KEYBOARD, `${covered}px`)
+    }
+    sync()
+    vv.addEventListener('resize', sync)
+    vv.addEventListener('scroll', sync)
+    // The value stays when the last notice goes: a notice still fading out
+    // keeps its place above the keyboard, and the next watch writes it anew.
+    keyboardUnwatch = () => {
+      vv.removeEventListener('resize', sync)
+      vv.removeEventListener('scroll', sync)
+    }
+  }
+  let done = false
+  return () => {
+    if (done) return
+    done = true
+    keyboardWatching--
+    if (keyboardWatching === 0 && keyboardUnwatch !== null) {
+      keyboardUnwatch()
+      keyboardUnwatch = null
     }
   }
 }

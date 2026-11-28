@@ -93,6 +93,9 @@
   --thc-toast-short: 4s;
   --thc-toast-normal: 6s;
   --thc-toast-long: 10s;
+  /* How far a phone's on-screen keyboard covers the page's foot (1.9.0):
+     toasts.ts's watchKeyboard sets it on <html> while a notice is drawn. */
+  --thc-toast-keyboard: 0px;
   color-scheme: light dark;
 }
 

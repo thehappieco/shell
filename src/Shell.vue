@@ -104,6 +104,7 @@ import { holdNextPress, type Press, pressedAt, soonAfter, trackInput } from './i
 import { buildView } from './menu.js'
 import { whenStill } from './motion.js'
 import ShellMenu from './ShellMenu.vue'
+import ThcToastSaid from './ThcToastSaid.vue'
 import type { Locale, ShellData, ShellFallback, ShellPlace, ShellResult, Theme } from './types.js'
 
 const props = withDefaults(
@@ -573,6 +574,8 @@ onBeforeUnmount(() => {
           <span class="thc-shell-hidden">{{ view.words.closeMenu }}</span>
         </button>
         <ShellMenu v-if="drawerOpen" :model="view.menu" :new-tab="view.words.newTab" @follow="follow" />
+        <!-- A modal leaves the page's notices unread while it is open: they are said here meanwhile (1.9.0). -->
+        <ThcToastSaid v-if="drawerOpen" />
       </div>
     </dialog>
 

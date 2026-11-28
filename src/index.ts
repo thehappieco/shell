@@ -27,6 +27,7 @@
 export { default as ThcShell } from './Shell.vue'
 export { default as ThcToast } from './ThcToast.vue'
 export { default as ThcToaster } from './ThcToaster.vue'
+export { default as ThcToastSaid } from './ThcToastSaid.vue'
 export {
   clearToasts,
   closeToast,
@@ -34,6 +35,9 @@ export {
   lifeOf,
   toast,
   type ToastAction,
+  TOAST_END_REASONS,
+  TOAST_KEYBOARD,
+  type ToastEndReason,
   type ToastHandle,
   type ToastInput,
   TOAST_LIVES,

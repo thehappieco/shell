@@ -93,6 +93,7 @@ function sync(): void {
       closable: props.closable,
       attrs: dataAttrs(),
       listener,
+      onEnd: undefined,
     })
   } else if (listed) {
     listed = false
